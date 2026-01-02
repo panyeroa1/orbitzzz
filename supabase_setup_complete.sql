@@ -15,6 +15,30 @@
 create extension if not exists "pgcrypto";
 
 -- ==============================================================================
+-- TABLE: users
+-- Stores anonymous users and synced Clerk users for RLS policies.
+-- ==============================================================================
+create table if not exists public.users (
+  id text primary key,            -- User ID (Clerk ID or Anon UUID)
+  email text,
+  first_name text,
+  last_name text,
+  image_url text,
+  created_at timestamptz not null default now()
+);
+
+-- RLS for users
+alter table public.users enable row level security;
+
+-- Allow public access to users table (simplifies auth for hybrid app)
+create policy "Enable all access for users"
+  on public.users for all
+  using (true)
+  with check (true);
+
+grant all on public.users to anon, authenticated;
+
+-- ==============================================================================
 -- TABLE: transcriptions
 -- Stores the history of all transcribed messages for meeting logs/chat history.
 -- ==============================================================================

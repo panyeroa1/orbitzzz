@@ -77,7 +77,15 @@ export function useRealtimeSTT({
         }
       case "mic":
       default:
-        return navigator.mediaDevices.getUserMedia({ audio: true });
+        // Use advanced constraints for standard mic input
+        return navigator.mediaDevices.getUserMedia({
+            audio: {
+               echoCancellation: true,
+               noiseSuppression: true,
+               autoGainControl: true,
+               channelCount: 1, // Mono is preferred for most STT engines
+            }
+        });
     }
   }, []);
 
@@ -244,8 +252,16 @@ export function useRealtimeSTT({
       const stream = await getAudioStream(source);
       streamRef.current = stream;
 
-      const wsUrl = `wss://api.deepgram.com/v1/listen?model=nova-2&punctuate=true&interim_results=true&language=${language || "en"}`;
-      const ws = new WebSocket(wsUrl, ["token", deepgramApiKey]);
+      // Construct URL with Intelligence Features
+      // diarize: Identify speakers
+      // smart_format: Auto punctuation & formatting
+      // numerals: Format numbers
+      // interim_results: Real-time speed
+      // utterance_end_ms: VAD for chunking (1000ms silence = end)
+      // vad_events: Receive explicit speech events
+      // detect_language: Auto-language detection
+      const dgUrl = `wss://api.deepgram.com/v1/listen?smart_format=true&diarize=true&interim_results=true&detect_language=true&utterance_end_ms=1000&vad_events=true&punctuate=true&model=nova-2&language=${language || "en"}`;
+      const ws = new WebSocket(dgUrl, ["token", deepgramApiKey]);
 
       ws.onopen = () => {
         console.log("[useRealtimeSTT] Deepgram connected");
@@ -266,25 +282,38 @@ export function useRealtimeSTT({
 
       ws.onmessage = (event) => {
         try {
-          const data = JSON.parse(event.data);
-          const transcript = data.channel?.alternatives?.[0]?.transcript || "";
-          const isFinal = data.is_final;
-
-          if (transcript) {
-            if (isFinal) {
-              sentenceBufferRef.current += (sentenceBufferRef.current ? " " : "") + transcript;
-
-              if (/[.!?]$/.test(transcript.trim())) {
+          const received = JSON.parse(event.data);
+          
+          // Handle Metadata / Transcript
+          if (received.channel && received.channel.alternatives && received.channel.alternatives[0]) {
+             const transcript = received.channel.alternatives[0].transcript;
+             if (transcript && transcript.length > 0) {
+                const isFinal = received.is_final;
+  
+                if (isFinal) {
+                   // Deepgram says it's final (punctuation confidence high)
+                   // We finalize immediately to save to DB
+                   sentenceBufferRef.current += (sentenceBufferRef.current ? " " : "") + transcript;
+                   finalizeSentence();
+                   setCurrentSentence(""); 
+                } else {
+                  // Display interim results
+                  const displayText = (sentenceBufferRef.current + " " + transcript).trim();
+                  setCurrentSentence(displayText);
+                }
+             }
+          }
+          
+          // Handle VAD Utterance End (Silence Detected)
+          // This is often more reliable for "natural" pauses than is_final alone
+          if (received.type === "UtteranceEnd") {
+             // If we have a lingering current sentence in the buffer, finalize it
+             if (sentenceBufferRef.current.trim().length > 0) {
                 finalizeSentence();
-              } else {
-                resetPauseTimer();
-              }
-            }
-
-            const displayText = isFinal
-              ? sentenceBufferRef.current
-              : (sentenceBufferRef.current + " " + transcript).trim();
-            setCurrentSentence(displayText);
+             }
+             // Also reset pause timeout? 
+             // Technically finalizeSentence clears it, but good to be safe.
+             resetPauseTimer(); // Reset timer to allow for new utterance
           }
         } catch (err) {
           console.error("[useRealtimeSTT] Deepgram parse error:", err);

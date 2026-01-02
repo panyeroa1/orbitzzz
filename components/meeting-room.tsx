@@ -327,7 +327,7 @@ export const MeetingRoom = () => {
                     const newEngine = sttEngine === "webspeech" ? "deepgram" : "webspeech";
                     // If switching to webspeech, enforce mic source
                     if (newEngine === "webspeech" && currentAudioSource !== "mic") {
-                      alert("WebSpeech only supports Microphone input. Switching to Mic.");
+                      alert("Orbit Beta (WebSpeech) only supports Microphone input. Switching to Mic.");
                       stopListening();
                       setSttEngine("webspeech");
                       setTimeout(() => startListening("mic"), 100);
@@ -343,10 +343,10 @@ export const MeetingRoom = () => {
                       ? "bg-purple-500/10 text-purple-400 border-purple-500/20" 
                       : "bg-blue-500/10 text-blue-400 border-blue-500/20"
                   )}
-                  title={`Current Engine: ${sttEngine === "deepgram" ? "Deepgram (Cloud)" : "WebSpeech (Local)"}`}
+                  title={`Current Engine: ${sttEngine === "deepgram" ? "Orbit Pro (Deepgram Cloud)" : "Orbit Beta (WebSpeech Local)"}`}
                 >
                   <Settings2 size={10} />
-                  {sttEngine === "deepgram" ? "DG" : "WS"}
+                  {sttEngine === "deepgram" ? "PRO" : "BETA"}
                 </button>
               </div>
 

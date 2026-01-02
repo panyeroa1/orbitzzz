@@ -20,10 +20,11 @@ export function STTSubtitle({ text, isVisible, className }: STTSubtitleProps) {
     <AnimatePresence>
       {shouldShow && (
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          key={text} // Trigger re-animation on text change slightly for "pulse" effect, or remove to just stream
+          initial={{ opacity: 0.8, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 10 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
+          exit={{ opacity: 0, y: 5 }}
+          transition={{ duration: 0.15, ease: "easeOut" }}
           className={cn(
             "fixed left-1/2 z-40 -translate-x-1/2",
             "pointer-events-none select-none",

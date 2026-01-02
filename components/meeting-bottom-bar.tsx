@@ -13,8 +13,9 @@ import {
   Radio,
   Globe,
   DollarSign,
+  MonitorUp,
 } from "lucide-react";
-import { useCall } from "@stream-io/video-react-sdk";
+import { useCall, useCallStateHooks } from "@stream-io/video-react-sdk";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { ListenerLanguageDropdown } from "./listener-language-dropdown";
@@ -41,6 +42,8 @@ export const MeetingBottomBar = ({
   onListenerLanguageChange,
 }: MeetingBottomBarProps) => {
   const call = useCall();
+  const { useScreenShareState } = useCallStateHooks();
+  const { isScreenShareEnabled } = useScreenShareState();
 
   const mainControls = [
     {
@@ -56,6 +59,19 @@ export const MeetingBottomBar = ({
       onClick: () => call?.camera.toggle(),
       danger: false,
       isActive: isCamEnabled,
+    },
+    {
+      label: isScreenShareEnabled ? "Stop Sharing" : "Share Screen",
+      icon: MonitorUp,
+      onClick: async () => {
+         try {
+            await call?.screenShare.toggle({ audio: true });
+         } catch (e) {
+            console.error("Screen share error:", e);
+         }
+      },
+      danger: false,
+      isActive: isScreenShareEnabled,
     },
     { label: "Security", icon: Shield, onClick: () => {}, danger: false, isActive: false },
     {
@@ -96,21 +112,21 @@ export const MeetingBottomBar = ({
               onClick={() => onSidebarChange?.("broadcaster")}
               title="Broadcaster"
               className={cn(
-                "rounded-2xl bg-[#1A1A1A]/80 p-3.5 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
+                "group flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
                 activeSidebar === "broadcaster" ? "bg-blue-600/20 border-blue-500/50" : ""
               )}
             >
-              <Radio size={22} className={cn("text-white", activeSidebar === "broadcaster" ? "text-blue-400" : "")} />
+              <Radio size={22} className={cn("text-white transition-transform group-hover:scale-110", activeSidebar === "broadcaster" ? "text-blue-400" : "")} />
             </button>
             <button
               onClick={() => onSidebarChange?.("translator")}
               title="Translator"
               className={cn(
-                "rounded-2xl bg-[#1A1A1A]/80 p-3.5 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
+                "group flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
                 activeSidebar === "translator" ? "bg-blue-600/20 border-blue-500/50" : ""
               )}
             >
-              <Globe size={22} className={cn("text-white", activeSidebar === "translator" ? "text-blue-400" : "")} />
+              <Globe size={22} className={cn("text-white transition-transform group-hover:scale-110", activeSidebar === "translator" ? "text-blue-400" : "")} />
             </button>
           </div>
 
@@ -153,11 +169,11 @@ export const MeetingBottomBar = ({
               onClick={() => onSidebarChange?.("donation")}
               title="Donate"
               className={cn(
-                "rounded-2xl bg-[#1A1A1A]/80 p-3.5 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
+                "group flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
                 activeSidebar === "donation" ? "bg-blue-600/20 border-blue-500/50" : ""
               )}
             >
-              <DollarSign size={22} className={cn("text-white", activeSidebar === "donation" ? "text-blue-400" : "")} />
+              <DollarSign size={22} className={cn("text-white transition-transform group-hover:scale-110", activeSidebar === "donation" ? "text-blue-400" : "")} />
             </button>
           </div>
         </motion.div>

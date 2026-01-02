@@ -102,25 +102,28 @@ export function ListenerLanguageDropdown({
 
   return (
     <div ref={dropdownRef} className={cn("relative", className)}>
-      {/* Trigger Button */}
+      {/* Trigger Button - Matched size h-12 to MeetingBottomBar */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         title={selectedLanguage ? `Listening: ${selectedLangObj?.name}` : "Select listening language"}
         className={cn(
-          "flex items-center gap-1.5 rounded-2xl bg-[#1A1A1A]/80 px-3 py-3 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
+          "flex h-12 items-center gap-2 rounded-2xl bg-[#1A1A1A]/80 px-4 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
           selectedLanguage ? "bg-emerald-600/20 border-emerald-500/50" : ""
         )}
       >
         <Languages
-          size={20}
+          size={22}
           className={cn("text-white", selectedLanguage ? "text-emerald-400" : "")}
         />
         {selectedLanguage && (
           <>
-            <span className="text-xs font-medium text-emerald-400 uppercase">
-              {selectedLanguage}
-            </span>
-            <ChevronDown size={14} className="text-white/50" />
+            <div className="flex flex-col items-start leading-none ml-1">
+              <span className="text-[10px] text-white/40 font-medium">Listening</span>
+              <span className="text-xs font-bold text-emerald-400 uppercase tracking-wide">
+                {selectedLanguage.split("-")[0]}
+              </span>
+            </div>
+            <ChevronDown size={14} className="text-white/50 ml-1" />
           </>
         )}
       </button>

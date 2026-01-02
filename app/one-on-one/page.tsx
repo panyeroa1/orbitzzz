@@ -32,7 +32,9 @@ interface TranscriptMessage {
   senderId: string;
 }
 
-export default function OneOnOnePage() {
+import { Suspense } from "react";
+
+function OneOnOneContent() {
   const searchParams = useSearchParams();
   const bindingId = searchParams.get("bindingId") || "demo-room";
   
@@ -47,6 +49,12 @@ export default function OneOnOnePage() {
   // Refs
   const recognitionRef = useRef<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isListeningRef = useRef(isListening);
+
+  // Sync ref with state
+  useEffect(() => {
+    isListeningRef.current = isListening;
+  }, [isListening]);
 
   // Scroll to bottom
   const scrollToBottom = () => {
@@ -163,7 +171,7 @@ export default function OneOnOnePage() {
       };
 
       recognition.onend = () => {
-         if (isListening) {
+         if (isListeningRef.current) {
             // Attempt restart if supposedly listening (handling silence timeouts)
             try { recognition.start(); } catch {}
          } else {
@@ -369,6 +377,16 @@ export default function OneOnOnePage() {
              ))}
          </div>
       )}
+    </div>
+  );
+}
+
+export default function OneOnOnePage() {
+  return (
+    <div className="h-screen w-full bg-[#05060a]">
+      <Suspense fallback={<div className="flex h-full items-center justify-center text-white/50">Loading...</div>}>
+         <OneOnOneContent />
+      </Suspense>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const stripe = process.env.STRIPE_SECRET_KEY 
+  ? require("stripe")(process.env.STRIPE_SECRET_KEY)
+  : null;
 
 export async function POST(req: Request) {
   try {
@@ -13,6 +15,9 @@ export async function POST(req: Request) {
     }
 
     // Create Stripe Checkout Session
+    if (!stripe) {
+      throw new Error("Stripe is not configured");
+    }
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items: [

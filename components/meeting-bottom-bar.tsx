@@ -43,7 +43,7 @@ export const MeetingBottomBar = ({
 }: MeetingBottomBarProps) => {
   const call = useCall();
   const { useScreenShareState } = useCallStateHooks();
-  const { isScreenShareEnabled } = useScreenShareState();
+  const { isEnabled: isScreenShareEnabled } = useScreenShareState();
 
   const mainControls = [
     {
@@ -65,7 +65,11 @@ export const MeetingBottomBar = ({
       icon: MonitorUp,
       onClick: async () => {
          try {
-            await call?.screenShare.toggle({ audio: true });
+            if (isScreenShareEnabled) {
+               await call?.screenShare.disable();
+            } else {
+               await (call?.screenShare as any).enable({ audio: true });
+            }
          } catch (e) {
             console.error("Screen share error:", e);
          }

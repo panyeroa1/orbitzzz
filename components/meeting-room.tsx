@@ -124,6 +124,44 @@ export const MeetingRoom = () => {
     }
   }, [broadcasterActive, isListening, startListening, stopListening]);
 
+  // Auto-mute mic and reduce remote audio when TTS is playing for listeners
+  useEffect(() => {
+    if (!call) return;
+
+    if (isTTSSpeaking && listenerLanguage) {
+      // TTS started - mute mic to prevent echo
+      if (call.microphone.enabled) {
+        setWasMicEnabledBeforeListener(true);
+        call.microphone.disable();
+        console.log("[MeetingRoom] Auto-muted mic for TTS playback");
+      }
+      
+      // Mute incoming audio from remote participants
+      // This is done by setting the speaker volume to 0 on all remote tracks
+      const remoteParticipants = call.state.remoteParticipants;
+      remoteParticipants.forEach((participant) => {
+        participant.audioStream?.getAudioTracks().forEach((track) => {
+          track.enabled = false;
+        });
+      });
+      console.log("[MeetingRoom] Muted remote audio for TTS playback");
+    } else if (!isTTSSpeaking && wasMicEnabledBeforeListener) {
+      // TTS ended - restore mic if it was enabled before
+      call.microphone.enable();
+      setWasMicEnabledBeforeListener(false);
+      console.log("[MeetingRoom] Restored mic after TTS playback");
+      
+      // Unmute incoming audio
+      const remoteParticipants = call.state.remoteParticipants;
+      remoteParticipants.forEach((participant) => {
+        participant.audioStream?.getAudioTracks().forEach((track) => {
+          track.enabled = true;
+        });
+      });
+      console.log("[MeetingRoom] Restored remote audio after TTS");
+    }
+  }, [call, isTTSSpeaking, listenerLanguage, wasMicEnabledBeforeListener]);
+
 
   // Call State Hooks
   const { useCallCallingState, useMicrophoneState, useCameraState } =

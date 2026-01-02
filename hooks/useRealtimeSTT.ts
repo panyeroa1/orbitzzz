@@ -232,14 +232,14 @@ export function useRealtimeSTT({
   // ─────────────────────────────────────────────────────────────────────────────
   // Deepgram Implementation
   // ─────────────────────────────────────────────────────────────────────────────
-  const startDeepgram = useCallback(async () => {
+  const startDeepgram = useCallback(async (source: AudioSource = "mic") => {
     if (!deepgramApiKey) {
       setError("Deepgram API key not provided");
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await getAudioStream(source);
       streamRef.current = stream;
 
       const wsUrl = `wss://api.deepgram.com/v1/listen?model=nova-2&punctuate=true&interim_results=true&language=${language || "en"}`;
@@ -327,19 +327,20 @@ export function useRealtimeSTT({
   // ─────────────────────────────────────────────────────────────────────────────
   // Public Controls
   // ─────────────────────────────────────────────────────────────────────────────
-  const startListening = useCallback(() => {
+  const startListening = useCallback((source: AudioSource = audioSource) => {
     setError(null);
     setCurrentSentence("");
     sentenceBufferRef.current = "";
     isListeningRef.current = true;
+    currentSourceRef.current = source;
     setIsListening(true);
 
     if (engine === "deepgram") {
-      startDeepgram();
+      startDeepgram(source);
     } else {
       startWebSpeech();
     }
-  }, [engine, startDeepgram, startWebSpeech]);
+  }, [engine, audioSource, startDeepgram, startWebSpeech]);
 
   const stopListening = useCallback(() => {
     isListeningRef.current = false;

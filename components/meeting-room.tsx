@@ -41,12 +41,16 @@ export const MeetingRoom = () => {
   });
 
   // Listener translation mode
+  // Users can be both speaker AND listener simultaneously
   const [listenerLanguage, setListenerLanguage] = useState<string | null>(null);
-  const { translatedText, isListening: isListenerActive } = useListenerTranslation({
+  const { translatedText, isListening: isListenerActive, isSpeaking: isTTSSpeaking } = useListenerTranslation({
     meetingId: call?.id || "unknown",
     targetLanguage: listenerLanguage,
-    enabled: !!listenerLanguage && !broadcasterActive, // Only listen if not broadcasting
+    enabled: !!listenerLanguage, // Always enable when language is selected
   });
+
+  // Auto-mute mic and incoming audio when in listener mode with TTS
+  const [wasMicEnabledBeforeListener, setWasMicEnabledBeforeListener] = useState(false);
 
   const [translatorActive, setTranslatorActive] = useState(false);
 

@@ -9,7 +9,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Monitor, Mic, Settings2, Laptop } from "lucide-react";
+import { Monitor, Mic, Settings2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 import { Loader } from "./loader";
 import { TranslationModal } from "./translation-modal";

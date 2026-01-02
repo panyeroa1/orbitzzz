@@ -321,33 +321,52 @@ export const MeetingRoom = () => {
                   </button>
                 </div>
 
-                {/* Engine Selector */}
-                <button
-                  onClick={() => {
-                    const newEngine = sttEngine === "webspeech" ? "deepgram" : "webspeech";
-                    // If switching to webspeech, enforce mic source
-                    if (newEngine === "webspeech" && currentAudioSource !== "mic") {
-                      alert("Orbit Beta (WebSpeech) only supports Microphone input. Switching to Mic.");
-                      stopListening();
-                      setSttEngine("webspeech");
-                      setTimeout(() => startListening("mic"), 100);
-                    } else {
-                      stopListening();
-                      setSttEngine(newEngine);
-                      setTimeout(() => startListening(currentAudioSource), 100);
-                    }
-                  }}
-                  className={cn(
-                    "flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-medium border transition-all",
-                    sttEngine === "deepgram" 
-                      ? "bg-purple-500/10 text-purple-400 border-purple-500/20" 
-                      : "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                  )}
-                  title={`Current Engine: ${sttEngine === "deepgram" ? "Orbit Pro (Deepgram Cloud)" : "Orbit Beta (WebSpeech Local)"}`}
-                >
-                  <Settings2 size={10} />
-                  {sttEngine === "deepgram" ? "PRO" : "BETA"}
-                </button>
+                {/* Engine Selector - Segmented Control */}
+                <div className="flex bg-white/5 rounded-lg p-0.5 border border-white/10 ml-2">
+                  <button
+                    onClick={() => {
+                        if (currentAudioSource !== "mic") {
+                           alert("Orbit Beta (WebSpeech) only supports Microphone input. Switching to Mic.");
+                           stopListening();
+                           setSttEngine("webspeech");
+                           setTimeout(() => startListening("mic"), 100);
+                        } else {
+                           if (sttEngine !== "webspeech") {
+                              stopListening();
+                              setSttEngine("webspeech");
+                              setTimeout(() => startListening(currentAudioSource), 100);
+                           }
+                        }
+                    }}
+                    className={cn(
+                      "px-2 py-1.5 rounded-md text-[10px] font-bold transition-all flex items-center gap-1",
+                      sttEngine === "webspeech" 
+                        ? "bg-blue-500 text-white shadow-sm" 
+                        : "text-white/50 hover:text-white/80"
+                    )}
+                    title="Orbit Beta (WebSpeech) - Free, Local, Unlimited"
+                  >
+                    BETA
+                  </button>
+                  <button
+                    onClick={() => {
+                        if (sttEngine !== "deepgram") {
+                           stopListening();
+                           setSttEngine("deepgram");
+                           setTimeout(() => startListening(currentAudioSource), 100);
+                        }
+                    }}
+                    className={cn(
+                      "px-2 py-1.5 rounded-md text-[10px] font-bold transition-all flex items-center gap-1",
+                      sttEngine === "deepgram" 
+                        ? "bg-purple-600 text-white shadow-sm" 
+                        : "text-white/50 hover:text-white/80"
+                    )}
+                    title="Orbit Pro (Deepgram) - High Accuracy, Smart Features"
+                  >
+                    PRO
+                  </button>
+                </div>
               </div>
 
               <button onClick={() => setActiveSidebar(null)} className="rounded-full bg-white/5 p-2 hover:bg-white/10 transition" aria-label="Close sidebar">

@@ -18,6 +18,7 @@ interface UseRealtimeSTTReturn {
   currentSentence: string;
   fullTranscript: string;
   isListening: boolean;
+  currentAudioSource: AudioSource;
   error: string | null;
   startListening: (source?: AudioSource) => void;
   stopListening: () => void;
@@ -37,6 +38,7 @@ export function useRealtimeSTT({
   const [currentSentence, setCurrentSentence] = useState("");
   const [fullTranscript, setFullTranscript] = useState("");
   const [isListening, setIsListening] = useState(false);
+  const [currentAudioSource, setCurrentAudioSource] = useState<AudioSource>(audioSource);
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<any>(null);
@@ -333,6 +335,7 @@ export function useRealtimeSTT({
     sentenceBufferRef.current = "";
     isListeningRef.current = true;
     currentSourceRef.current = source;
+    setCurrentAudioSource(source);
     setIsListening(true);
 
     if (engine === "deepgram") {
@@ -378,6 +381,7 @@ export function useRealtimeSTT({
     currentSentence,
     fullTranscript,
     isListening,
+    currentAudioSource,
     error,
     startListening,
     stopListening,

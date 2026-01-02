@@ -9,6 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { Monitor, Mic, Settings2, Laptop } from "lucide-react";
 
 import { Loader } from "./loader";
 import { TranslationModal } from "./translation-modal";
@@ -35,9 +36,11 @@ export const MeetingRoom = () => {
   const [broadcasterActive, setBroadcasterActive] = useState(false);
 
   // Real-time STT for subtitle display (broadcaster mode)
-  const { currentSentence, isListening, startListening, stopListening } = useRealtimeSTT({
+  const [sttEngine, setSttEngine] = useState<"webspeech" | "deepgram">("webspeech");
+  const { currentSentence, isListening, startListening, stopListening, currentAudioSource } = useRealtimeSTT({
     meetingId: call?.id || "unknown",
-    engine: "webspeech",
+    engine: sttEngine,
+    deepgramApiKey: process.env.NEXT_PUBLIC_DEEPGRAM_API_KEY,
   });
 
   // Listener translation mode
@@ -277,7 +280,75 @@ export const MeetingRoom = () => {
         <div className={getSidebarClass("broadcaster")}>
           {activeSidebar === "broadcaster" && (
             <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-white/10 bg-black/80 backdrop-blur-xl px-4 md:px-6">
-              <h2 className="text-sm font-semibold text-white/90">Broadcaster</h2>
+              <div className="flex items-center gap-3">
+                <h2 className="text-sm font-semibold text-white/90">Broadcaster</h2>
+                
+                {/* Audio Source Selector */}
+                <div className="flex bg-white/5 rounded-lg p-0.5 border border-white/10">
+                  <button
+                    onClick={() => {
+                      if (currentAudioSource !== "mic") {
+                        stopListening();
+                        setTimeout(() => startListening("mic"), 100);
+                      }
+                    }}
+                    className={cn(
+                      "p-1.5 rounded-md transition-all",
+                      currentAudioSource === "mic" ? "bg-emerald-500/20 text-emerald-400" : "text-white/50 hover:text-white/80"
+                    )}
+                    title="Use Microphone"
+                  >
+                    <Mic size={14} />
+                  </button>
+                  <button
+                    onClick={() => {
+                      // Must use Deepgram for system audio
+                      if (sttEngine !== "deepgram") setSttEngine("deepgram");
+                      
+                      if (currentAudioSource !== "screen") {
+                        stopListening();
+                        setTimeout(() => startListening("screen"), 100);
+                      }
+                    }}
+                    className={cn(
+                      "p-1.5 rounded-md transition-all",
+                      currentAudioSource === "screen" ? "bg-emerald-500/20 text-emerald-400" : "text-white/50 hover:text-white/80"
+                    )}
+                    title="Share System/Tab Audio"
+                  >
+                    <Monitor size={14} />
+                  </button>
+                </div>
+
+                {/* Engine Selector */}
+                <button
+                  onClick={() => {
+                    const newEngine = sttEngine === "webspeech" ? "deepgram" : "webspeech";
+                    // If switching to webspeech, enforce mic source
+                    if (newEngine === "webspeech" && currentAudioSource !== "mic") {
+                      alert("WebSpeech only supports Microphone input. Switching to Mic.");
+                      stopListening();
+                      setSttEngine("webspeech");
+                      setTimeout(() => startListening("mic"), 100);
+                    } else {
+                      stopListening();
+                      setSttEngine(newEngine);
+                      setTimeout(() => startListening(currentAudioSource), 100);
+                    }
+                  }}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10px] font-medium border transition-all",
+                    sttEngine === "deepgram" 
+                      ? "bg-purple-500/10 text-purple-400 border-purple-500/20" 
+                      : "bg-blue-500/10 text-blue-400 border-blue-500/20"
+                  )}
+                  title={`Current Engine: ${sttEngine === "deepgram" ? "Deepgram (Cloud)" : "WebSpeech (Local)"}`}
+                >
+                  <Settings2 size={10} />
+                  {sttEngine === "deepgram" ? "DG" : "WS"}
+                </button>
+              </div>
+
               <button onClick={() => setActiveSidebar(null)} className="rounded-full bg-white/5 p-2 hover:bg-white/10 transition" aria-label="Close sidebar">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>

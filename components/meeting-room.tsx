@@ -13,9 +13,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader } from "./loader";
 import { TranslationModal } from "./translation-modal";
 import { DonationSidebar } from "./donation-sidebar";
+import { STTSubtitle } from "./stt-subtitle";
 
 import { MeetingBottomBar } from "./meeting-bottom-bar";
 import { AnimatedBackground } from "./animated-background";
+import { useRealtimeSTT } from "@/hooks/useRealtimeSTT";
 
 type CallLayoutType = "grid" | "speaker-left" | "speaker-right";
 
@@ -30,6 +32,12 @@ export const MeetingRoom = () => {
   
   // Track which background services have been activated (to keep running)
   const [broadcasterActive, setBroadcasterActive] = useState(false);
+
+  // Real-time STT for subtitle display
+  const { currentSentence, isListening, startListening, stopListening } = useRealtimeSTT({
+    meetingId: call?.id || "unknown",
+    engine: "webspeech",
+  });
   const [translatorActive, setTranslatorActive] = useState(false);
 
   // Auto-hide controls logic
@@ -92,6 +100,15 @@ export const MeetingRoom = () => {
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
   }, [call]);
+
+  // Start/stop STT listening when broadcaster sidebar is activated
+  useEffect(() => {
+    if (broadcasterActive && !isListening) {
+      startListening();
+    } else if (!broadcasterActive && isListening) {
+      stopListening();
+    }
+  }, [broadcasterActive, isListening, startListening, stopListening]);
 
 
   // Call State Hooks
@@ -280,6 +297,12 @@ export const MeetingRoom = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Real-time STT Subtitle - 8px above bottom bar */}
+      <STTSubtitle
+        text={currentSentence}
+        isVisible={broadcasterActive && isControlsVisible}
+      />
 
       {/* Floating Bottom Control Bar */}
       <MeetingBottomBar

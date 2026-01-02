@@ -17,6 +17,7 @@ import {
 import { useCall } from "@stream-io/video-react-sdk";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { ListenerLanguageDropdown } from "./listener-language-dropdown";
 
 interface MeetingBottomBarProps {
   isVisible: boolean;
@@ -25,6 +26,8 @@ interface MeetingBottomBarProps {
   activeSidebar: string | null;
   isMicEnabled: boolean;
   isCamEnabled: boolean;
+  listenerLanguage: string | null;
+  onListenerLanguageChange: (lang: string | null) => void;
 }
 
 export const MeetingBottomBar = ({
@@ -34,6 +37,8 @@ export const MeetingBottomBar = ({
   activeSidebar,
   isMicEnabled,
   isCamEnabled,
+  listenerLanguage,
+  onListenerLanguageChange,
 }: MeetingBottomBarProps) => {
   const call = useCall();
 
@@ -79,6 +84,13 @@ export const MeetingBottomBar = ({
           transition={{ type: "spring", stiffness: 280, damping: 26 }}
           className="fixed bottom-0 left-0 right-0 z-50 flex justify-center bg-gradient-to-t from-black/80 to-black/40 pb-3 pt-2"
         >
+          {/* Listener Language Dropdown - Leftmost */}
+          <ListenerLanguageDropdown
+            selectedLanguage={listenerLanguage}
+            onLanguageChange={onListenerLanguageChange}
+            className="mr-2"
+          />
+
           <div className="flex items-center gap-2">
             <button
               onClick={() => onSidebarChange?.("broadcaster")}

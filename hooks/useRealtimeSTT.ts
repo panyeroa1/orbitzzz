@@ -4,10 +4,12 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 export type STTEngine = "webspeech" | "deepgram";
+export type AudioSource = "mic" | "screen" | "tab" | "system";
 
 interface UseRealtimeSTTOptions {
   meetingId: string;
   engine?: STTEngine;
+  audioSource?: AudioSource;
   deepgramApiKey?: string;
   language?: string;
 }
@@ -17,7 +19,7 @@ interface UseRealtimeSTTReturn {
   fullTranscript: string;
   isListening: boolean;
   error: string | null;
-  startListening: () => void;
+  startListening: (source?: AudioSource) => void;
   stopListening: () => void;
 }
 
@@ -28,6 +30,7 @@ interface UseRealtimeSTTReturn {
 export function useRealtimeSTT({
   meetingId,
   engine = "webspeech",
+  audioSource = "mic",
   deepgramApiKey,
   language,
 }: UseRealtimeSTTOptions): UseRealtimeSTTReturn {
@@ -43,6 +46,38 @@ export function useRealtimeSTT({
   const isListeningRef = useRef(false);
   const sentenceBufferRef = useRef("");
   const pauseTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const currentSourceRef = useRef<AudioSource>("mic");
+
+  // Get audio stream based on source type
+  const getAudioStream = useCallback(async (source: AudioSource): Promise<MediaStream> => {
+    switch (source) {
+      case "screen":
+      case "tab":
+      case "system":
+        // Screen/tab sharing with audio
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true, // Required for getDisplayMedia
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+            },
+          });
+          // We only need audio tracks for STT
+          const audioTracks = stream.getAudioTracks();
+          if (audioTracks.length === 0) {
+            throw new Error("No audio track in screen share. Make sure to share a tab with audio.");
+          }
+          return stream;
+        } catch (err) {
+          console.error("[useRealtimeSTT] Screen share error:", err);
+          throw new Error("Failed to capture screen audio. Try sharing a browser tab with audio.");
+        }
+      case "mic":
+      default:
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+  }, []);
 
   // Get or create anonymous client ID
   const getClientId = useCallback(() => {

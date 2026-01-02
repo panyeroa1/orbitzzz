@@ -18,6 +18,7 @@ import { STTSubtitle } from "./stt-subtitle";
 import { MeetingBottomBar } from "./meeting-bottom-bar";
 import { AnimatedBackground } from "./animated-background";
 import { useRealtimeSTT } from "@/hooks/useRealtimeSTT";
+import { useListenerTranslation } from "@/hooks/useListenerTranslation";
 
 type CallLayoutType = "grid" | "speaker-left" | "speaker-right";
 
@@ -33,11 +34,20 @@ export const MeetingRoom = () => {
   // Track which background services have been activated (to keep running)
   const [broadcasterActive, setBroadcasterActive] = useState(false);
 
-  // Real-time STT for subtitle display
+  // Real-time STT for subtitle display (broadcaster mode)
   const { currentSentence, isListening, startListening, stopListening } = useRealtimeSTT({
     meetingId: call?.id || "unknown",
     engine: "webspeech",
   });
+
+  // Listener translation mode
+  const [listenerLanguage, setListenerLanguage] = useState<string | null>(null);
+  const { translatedText, isListening: isListenerActive } = useListenerTranslation({
+    meetingId: call?.id || "unknown",
+    targetLanguage: listenerLanguage,
+    enabled: !!listenerLanguage && !broadcasterActive, // Only listen if not broadcasting
+  });
+
   const [translatorActive, setTranslatorActive] = useState(false);
 
   // Auto-hide controls logic
@@ -299,9 +309,10 @@ export const MeetingRoom = () => {
       </AnimatePresence>
 
       {/* Real-time STT Subtitle - 8px above bottom bar */}
+      {/* Show broadcaster's transcription or listener's translation */}
       <STTSubtitle
-        text={currentSentence}
-        isVisible={broadcasterActive && isControlsVisible}
+        text={broadcasterActive ? currentSentence : translatedText}
+        isVisible={(broadcasterActive || isListenerActive) && isControlsVisible}
       />
 
       {/* Floating Bottom Control Bar */}
@@ -312,6 +323,8 @@ export const MeetingRoom = () => {
         activeSidebar={activeSidebar}
         isMicEnabled={isMicEnabled}
         isCamEnabled={isCamEnabled}
+        listenerLanguage={listenerLanguage}
+        onListenerLanguageChange={setListenerLanguage}
       />
       <TranslationModal
         meetingId={call?.id || ""}

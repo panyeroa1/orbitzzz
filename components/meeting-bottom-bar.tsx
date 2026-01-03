@@ -21,7 +21,7 @@ import {
 import { useCall, useCallStateHooks } from "@stream-io/video-react-sdk";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { ListenerLanguageDropdown } from "./listener-language-dropdown";
+import { LANGUAGES } from "@/constants/languages";
 
 interface MeetingBottomBarProps {
   isVisible: boolean;
@@ -52,18 +52,40 @@ export const MeetingBottomBar = ({
   const { useScreenShareState } = useCallStateHooks();
   const { isEnabled: isScreenShareEnabled } = useScreenShareState();
   
+  // Captions Dropdown State
   const [isCaptionsOpen, setIsCaptionsOpen] = React.useState(false);
   const captionsRef = React.useRef<HTMLDivElement>(null);
 
+  // Translator Dropdown State
+  const [isTranslatorOpen, setIsTranslatorOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const translatorRef = React.useRef<HTMLDivElement>(null);
+
   React.useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      // Close Captions
       if (captionsRef.current && !captionsRef.current.contains(e.target as Node)) {
         setIsCaptionsOpen(false);
+      }
+      // Close Translator
+      if (translatorRef.current && !translatorRef.current.contains(e.target as Node)) {
+        setIsTranslatorOpen(false);
+        setSearchQuery("");
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const selectedLangObj = LANGUAGES.find((l) => l.code === listenerLanguage);
+
+  // Filter languages
+  const filteredLanguages = LANGUAGES.filter(
+    (lang) =>
+      lang.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lang.region.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lang.code.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   const mainControls = [
     {
@@ -97,7 +119,6 @@ export const MeetingBottomBar = ({
       danger: false,
       isActive: isScreenShareEnabled,
     },
-    { label: "Security", icon: Shield, onClick: () => {}, danger: false, isActive: false },
     {
       label: "1:1",
       icon: MessageSquareText,
@@ -124,37 +145,8 @@ export const MeetingBottomBar = ({
            transition={{ type: "spring", stiffness: 280, damping: 26 }}
            className="fixed bottom-0 left-0 right-0 z-50 flex justify-center bg-gradient-to-t from-black/80 to-black/40 pb-3 pt-2"
         >
-          {/* Left Side: Listener Language */}
-          <ListenerLanguageDropdown
-            selectedLanguage={listenerLanguage}
-            onLanguageChange={onListenerLanguageChange}
-            className="mr-2"
-          />
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onSidebarChange?.("broadcaster")}
-              title="Broadcaster"
-              className={cn(
-                "group flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
-                activeSidebar === "broadcaster" ? "bg-blue-600/20 border-blue-500/50" : ""
-              )}
-            >
-              <Radio size={22} className={cn("text-white transition-transform group-hover:scale-110", activeSidebar === "broadcaster" ? "text-blue-400" : "")} />
-            </button>
-            <button
-               onClick={() => onSidebarChange?.("translator")}
-               title="Translator"
-               className={cn(
-                 "group flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl transition-all hover:bg-[#2A2A2A] hover:scale-105 active:scale-95 border border-white/5 shadow-lg",
-                 activeSidebar === "translator" ? "bg-blue-600/20 border-blue-500/50" : ""
-               )}
-            >
-               <Globe size={22} className={cn("text-white transition-transform group-hover:scale-110", activeSidebar === "translator" ? "text-blue-400" : "")} />
-            </button>
-          </div>
-
-          <div className="mx-4 flex items-center gap-2 rounded-3xl bg-[#0F0F0F]/80 p-1.5 backdrop-blur-2xl border border-white/5 shadow-2xl">
+          {/* Main Control Group */}
+          <div className="flex items-center gap-2 rounded-3xl bg-[#0F0F0F]/80 p-1.5 backdrop-blur-2xl border border-white/5 shadow-2xl">
             {mainControls.map((control, index) => (
               <button
                 key={index}
@@ -179,6 +171,9 @@ export const MeetingBottomBar = ({
               </button>
             ))}
 
+            {/* Separator */}
+            <div className="h-6 w-px bg-white/10 mx-1" />
+
             {/* Captions / Engine Dropdown */}
             <div className="relative" ref={captionsRef}>
               <button
@@ -202,10 +197,10 @@ export const MeetingBottomBar = ({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute bottom-full left-1/2 mb-4 w-48 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#0F0F0F]/95 shadow-2xl backdrop-blur-xl"
+                    className="absolute bottom-full left-1/2 mb-4 w-56 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#0F0F0F]/95 shadow-2xl backdrop-blur-xl"
                   >
                     <div className="border-b border-white/10 bg-white/5 px-4 py-3">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Transcription Engine</h3>
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Captions</h3>
                     </div>
                     <div className="p-1">
                       <button
@@ -245,7 +240,100 @@ export const MeetingBottomBar = ({
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Translator Dropdown (Replacing Old Globe Button) */}
+            <div className="relative" ref={translatorRef}>
+              <button
+                 onClick={() => {
+                    setIsTranslatorOpen(!isTranslatorOpen);
+                    setSearchQuery(""); // clear search on open
+                 }}
+                 title={listenerLanguage ? `Listening: ${selectedLangObj?.name}` : "Translator"}
+                 className={cn(
+                   "group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-all hover:bg-white/10 active:scale-95",
+                   (isTranslatorOpen || listenerLanguage) ? "bg-emerald-600/20 text-emerald-400 ring-1 ring-emerald-500/50" : "text-white/80 hover:text-white"
+                 )}
+              >
+                 <Globe size={22} className="transition-transform group-hover:scale-110" />
+                 {listenerLanguage && (
+                    <span className="absolute -top-1 -right-1 flex h-4 w-auto min-w-[16px] items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white shadow-sm">ON</span>
+                 )}
+              </button>
+
+              <AnimatePresence>
+                {isTranslatorOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute bottom-full left-1/2 mb-4 w-72 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#0F0F0F]/95 shadow-2xl backdrop-blur-xl"
+                  >
+                    <div className="border-b border-white/10 bg-white/5 px-4 py-3">
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-white/50">Translator Language</h3>
+                    </div>
+                    
+                    {/* Search */}
+                    <div className="border-b border-white/10 p-2">
+                       <input
+                         type="text"
+                         value={searchQuery}
+                         onChange={(e) => setSearchQuery(e.target.value)}
+                         placeholder="Search languages..."
+                         className="w-full rounded-lg bg-white/5 px-3 py-2 text-xs text-white placeholder:text-white/30 focus:outline-none focus:ring-1 focus:ring-white/20"
+                         autoFocus
+                       />
+                    </div>
+
+                    <div className="max-h-64 overflow-y-auto p-1">
+                      {/* Turn Off Option if active */}
+                      {listenerLanguage && (
+                         <button
+                           onClick={() => {
+                              onListenerLanguageChange(null);
+                              setIsTranslatorOpen(false);
+                           }}
+                           className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-red-400 hover:bg-red-500/10 mb-1"
+                         >
+                           Turn off translation
+                         </button>
+                      )}
+
+                      {filteredLanguages.map((lang) => (
+                        <button
+                          key={lang.code}
+                          onClick={() => {
+                             // Toggle off if same, or switch
+                             if (lang.code === listenerLanguage) {
+                                onListenerLanguageChange(null);
+                             } else {
+                                onListenerLanguageChange(lang.code);
+                             }
+                             setIsTranslatorOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors hover:bg-white/5",
+                            listenerLanguage === lang.code ? "bg-emerald-500/10 text-emerald-400" : "text-white/80"
+                          )}
+                        >
+                          <span className="flex flex-col">
+                             <span className="font-medium">{lang.name}</span>
+                             {lang.region && <span className="text-[9px] text-white/40">{lang.region}</span>}
+                          </span>
+                          {listenerLanguage === lang.code && <Check size={12} />}
+                        </button>
+                      ))}
+                      
+                      {filteredLanguages.length === 0 && (
+                         <div className="px-3 py-4 text-center text-xs text-white/40">No languages found</div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
             
+            {/* End Call Button */}
             <button
                onClick={onLeave}
                title="Leave Meeting"

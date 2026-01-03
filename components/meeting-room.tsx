@@ -321,52 +321,7 @@ export const MeetingRoom = () => {
                   </button>
                 </div>
 
-                {/* Engine Selector - Segmented Control */}
-                <div className="flex bg-white/5 rounded-lg p-0.5 border border-white/10 ml-2">
-                  <button
-                    onClick={() => {
-                        if (currentAudioSource !== "mic") {
-                           alert("Orbit Beta (WebSpeech) only supports Microphone input. Switching to Mic.");
-                           stopListening();
-                           setSttEngine("webspeech");
-                           setTimeout(() => startListening("mic"), 100);
-                        } else {
-                           if (sttEngine !== "webspeech") {
-                              stopListening();
-                              setSttEngine("webspeech");
-                              setTimeout(() => startListening(currentAudioSource), 100);
-                           }
-                        }
-                    }}
-                    className={cn(
-                      "px-2 py-1.5 rounded-md text-[10px] font-bold transition-all flex items-center gap-1",
-                      sttEngine === "webspeech" 
-                        ? "bg-blue-500 text-white shadow-sm" 
-                        : "text-white/50 hover:text-white/80"
-                    )}
-                    title="Orbit Beta (WebSpeech) - Free, Local, Unlimited"
-                  >
-                    BETA
-                  </button>
-                  <button
-                    onClick={() => {
-                        if (sttEngine !== "deepgram") {
-                           stopListening();
-                           setSttEngine("deepgram");
-                           setTimeout(() => startListening(currentAudioSource), 100);
-                        }
-                    }}
-                    className={cn(
-                      "px-2 py-1.5 rounded-md text-[10px] font-bold transition-all flex items-center gap-1",
-                      sttEngine === "deepgram" 
-                        ? "bg-purple-600 text-white shadow-sm" 
-                        : "text-white/50 hover:text-white/80"
-                    )}
-                    title="Orbit Pro (Deepgram) - High Accuracy, Smart Features"
-                  >
-                    PRO
-                  </button>
-                </div>
+                {/* Engine Selector: Moved to Bottom Bar (Captions Icon) */}
               </div>
 
               <button onClick={() => setActiveSidebar(null)} className="rounded-full bg-white/5 p-2 hover:bg-white/10 transition" aria-label="Close sidebar">
@@ -458,6 +413,18 @@ export const MeetingRoom = () => {
         isCamEnabled={isCamEnabled}
         listenerLanguage={listenerLanguage}
         onListenerLanguageChange={setListenerLanguage}
+        sttEngine={sttEngine}
+        onSttEngineChange={(engine) => {
+           if (engine !== sttEngine) {
+             console.log(`[MeetingRoom] Switching engine to ${engine}`);
+             stopListening();
+             setSttEngine(engine);
+             // Restart with same source if active
+             if (isListening) {
+                 setTimeout(() => startListening(currentAudioSource), 100);
+             }
+           }
+        }}
       />
       <TranslationModal
         meetingId={call?.id || ""}

@@ -35,6 +35,7 @@ export const MeetingRoom = () => {
   
   // Track which background services have been activated (to keep running)
   const [broadcasterActive, setBroadcasterActive] = useState(false);
+  const [oneOnOneActive, setOneOnOneActive] = useState(false);
 
   // Real-time STT for subtitle display (broadcaster mode)
   const [sttEngine, setSttEngine] = useState<"webspeech" | "deepgram">("webspeech");
@@ -196,19 +197,9 @@ export const MeetingRoom = () => {
           </div>
         );
       case "one-on-one":
-        return (
-          <div className="h-full bg-[#0d0f18]/80 text-white flex flex-col">
-             {/* 1:1 Interface - Embedding the simplified translator/binding UI */}
-             <iframe
-                src={`/one-on-one?bindingId=${call?.id}`} // Using meeting ID as binding ID for now
-                className="flex-1 w-full border-0 bg-transparent"
-                allow="microphone; camera; display-capture; autoplay"
-                title="1:1 Translator"
-             />
-          </div>
-        );
+        return null; // Handled by persistent iframe
       default:
-        return null; // broadaster and translator are handled by persistent iframes below
+        return null; // broadaster, translator and one-on-one are handled by persistent iframes below
     }
   };
 
@@ -362,9 +353,31 @@ export const MeetingRoom = () => {
         </div>
       )}
 
+      {/* Persistent: 1:1 Message Sidebar */}
+      {oneOnOneActive && (
+        <div className={getSidebarClass("one-on-one")}>
+          {activeSidebar === "one-on-one" && (
+            <div className="flex h-[60px] shrink-0 items-center justify-between border-b border-white/10 bg-black/80 backdrop-blur-xl px-4 md:px-6">
+              <h2 className="text-sm font-semibold text-white/90">1:1 Chat & Translation</h2>
+              <button onClick={() => setActiveSidebar(null)} className="rounded-full bg-white/5 p-2 hover:bg-white/10 transition" aria-label="Close sidebar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+          )}
+          <div className={activeSidebar === "one-on-one" ? "h-[calc(100%-60px)]" : "h-full"}>
+             <iframe
+                src={`/one-on-one?bindingId=${call?.id}`}
+                className="h-full w-full border-0 bg-black/90"
+                allow="microphone; camera; display-capture; autoplay"
+                title="1:1 Translator"
+             />
+          </div>
+        </div>
+      )}
+
       {/* Dynamic: Participants / Donation */}
       <AnimatePresence mode="wait">
-        {activeSidebar && activeSidebar !== "broadcaster" && activeSidebar !== "translator" && (
+        {activeSidebar && activeSidebar !== "broadcaster" && activeSidebar !== "translator" && activeSidebar !== "one-on-one" && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -411,18 +424,32 @@ export const MeetingRoom = () => {
            setActiveSidebar(sidebar);
            if (sidebar === "broadcaster") {
              setBroadcasterActive(true);
+             setListenerLanguage(null); // Exclusive: Disable Listener
+           }
+           if (sidebar === "one-on-one") {
+             setOneOnOneActive(true); // Persistent activation
            }
         }}
         activeSidebar={activeSidebar}
         isMicEnabled={isMicEnabled}
         isCamEnabled={isCamEnabled}
         listenerLanguage={listenerLanguage}
-        onListenerLanguageChange={setListenerLanguage}
+        onListenerLanguageChange={(lang) => {
+           setListenerLanguage(lang);
+           if (lang) {
+              // Exclusive: Disable Broadcaster/Captions
+              console.log("[MeetingRoom] Listener mode active, disabling broadcaster");
+              setBroadcasterActive(false);
+              stopListening();
+           }
+        }}
         sttEngine={sttEngine}
         onSttEngineChange={(engine) => {
            console.log(`[MeetingRoom] Switching engine to ${engine}`);
            setSttEngine(engine);
-           setBroadcasterActive(true); // Auto-start when engine is selected
+           setBroadcasterActive(true); // Auto-start
+           setListenerLanguage(null);  // Exclusive: Disable Listener
+           
            // If already listening, we need to restart to apply new engine/constraints
            if (isListening) {
                stopListening();

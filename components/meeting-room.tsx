@@ -407,7 +407,12 @@ export const MeetingRoom = () => {
       <MeetingBottomBar
         isVisible={isControlsVisible}
         onLeave={() => router.push("/")}
-        onSidebarChange={setActiveSidebar}
+        onSidebarChange={(sidebar) => {
+           setActiveSidebar(sidebar);
+           if (sidebar === "broadcaster") {
+             setBroadcasterActive(true);
+           }
+        }}
         activeSidebar={activeSidebar}
         isMicEnabled={isMicEnabled}
         isCamEnabled={isCamEnabled}
@@ -415,14 +420,14 @@ export const MeetingRoom = () => {
         onListenerLanguageChange={setListenerLanguage}
         sttEngine={sttEngine}
         onSttEngineChange={(engine) => {
-           if (engine !== sttEngine) {
-             console.log(`[MeetingRoom] Switching engine to ${engine}`);
-             stopListening();
-             setSttEngine(engine);
-             // Restart with same source if active
-             if (isListening) {
-                 setTimeout(() => startListening(currentAudioSource), 100);
-             }
+           console.log(`[MeetingRoom] Switching engine to ${engine}`);
+           setSttEngine(engine);
+           setBroadcasterActive(true); // Auto-start when engine is selected
+           // If already listening, we need to restart to apply new engine/constraints
+           if (isListening) {
+               stopListening();
+               // Short delay to ensure cleanup
+               setTimeout(() => startListening(currentAudioSource), 200);
            }
         }}
       />

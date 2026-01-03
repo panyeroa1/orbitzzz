@@ -8,15 +8,12 @@ import {
   VideoOff,
   PhoneOff,
   Users,
-  Shield,
-  MessageSquareText,
-  Radio,
-  Globe,
-  DollarSign,
   Captions,
   Check,
-  ChevronDown,
   MonitorUp,
+  MessageSquareText,
+  Globe,
+  DollarSign,
 } from "lucide-react";
 import { useCall, useCallStateHooks } from "@stream-io/video-react-sdk";
 import { AnimatePresence, motion } from "framer-motion";

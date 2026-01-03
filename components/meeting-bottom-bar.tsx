@@ -10,6 +10,7 @@ import {
   Users,
   Captions,
   Check,
+  ChevronDown,
   MonitorUp,
   MessageSquareText,
   Globe,
@@ -177,11 +178,12 @@ export const MeetingBottomBar = ({
                 onClick={() => setIsCaptionsOpen(!isCaptionsOpen)}
                 title="Transcriptions & Captions"
                 className={cn(
-                  "group relative flex h-12 w-12 items-center justify-center rounded-2xl transition-all hover:bg-white/10 active:scale-95",
+                  "group relative flex h-12 items-center justify-center gap-1.5 rounded-2xl px-3 min-w-[3rem] transition-all hover:bg-white/10 active:scale-95",
                   (isCaptionsOpen || sttEngine === "deepgram") ? "bg-purple-600/20 text-purple-400 ring-1 ring-purple-500/50" : "text-white/80 hover:text-white"
                 )}
               >
                 <Captions size={22} className="transition-transform group-hover:scale-110" />
+                <ChevronDown size={12} className={cn("transition-transform duration-200", isCaptionsOpen ? "rotate-180" : "")} />
                 {sttEngine === "deepgram" && (
                     <span className="absolute -top-1 -right-1 flex h-4 w-auto min-w-[16px] items-center justify-center rounded-full bg-purple-500 px-1 text-[8px] font-bold text-white shadow-sm">PRO</span>
                 )}

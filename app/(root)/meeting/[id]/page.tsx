@@ -1,13 +1,11 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { StreamCall, StreamTheme } from "@stream-io/video-react-sdk";
+import { StreamCall, StreamTheme, useStreamVideoClient } from "@stream-io/video-react-sdk";
 import { use, useState, useEffect } from "react";
 
 import { Loader } from "@/components/loader";
 import { MeetingRoom } from "@/components/meeting-room";
-
-import { useGetCallById } from "@/hooks/use-get-call-by-id";
 
 type MeetingIdPageProps = {
   params: Promise<{
@@ -16,21 +14,23 @@ type MeetingIdPageProps = {
 };
 
 const MeetingIdPage = ({ params }: MeetingIdPageProps) => {
-  // Set to true immediately to bypass setup screen
   const [isSetupComplete, setIsSetupComplete] = useState(true);
   const { user, isLoaded } = useUser();
   const { id } = use(params);
-
-  const { call, isCallLoading } = useGetCallById(id);
+  
+  const client = useStreamVideoClient();
+  const [call, setCall] = useState<any>(null); // Use any for Call because of import issues occasionally, or import type
 
   useEffect(() => {
-    if (!isLoaded || isCallLoading || !call) return;
+    if (!client || !user) return;
+    
+    // Create call instance immediately
+    const myCall = client.call("default", id);
+    setCall(myCall);
 
     const joinCall = async () => {
       try {
-        // join call if not already joined
-        // checking for joined state might be complex on init, but join() is generally idempotent or throws if already joined
-        await call.join({
+        await myCall.join({
            create: true,
            data: {
               settings_override: {
@@ -42,23 +42,22 @@ const MeetingIdPage = ({ params }: MeetingIdPageProps) => {
            },
         });
 
-        // Enable camera and microphone by default
+        // Enable media
         try {
-           await call.camera.enable();
-           await call.microphone.enable();
+           await myCall.camera.enable();
+           await myCall.microphone.enable();
         } catch (mediaError) {
-           console.warn("Failed to enable media devices automatically:", mediaError);
+           console.warn("Failed to enable media:", mediaError);
         }
-        
       } catch (error) {
-        console.error("Failed to join call automatically:", error);
+        console.error("Failed to join call:", error);
       }
     };
-
+    
     joinCall();
-  }, [call, isLoaded, isCallLoading]);
+  }, [client, user, id]);
 
-  if (!isLoaded || isCallLoading) return <Loader />;
+  if (!isLoaded || !call) return <Loader />;
 
   return (
     <main className="h-screen w-full">
